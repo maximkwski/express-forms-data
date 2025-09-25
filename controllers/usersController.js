@@ -115,3 +115,51 @@ exports.usersDeletePost = (req, res) => {
   usersStorage.deleteUser(req.params.id);
   res.redirect("/");
 };
+
+// SEARCH functionality
+exports.usersSearchGet = (req, res) => {
+  const { name, email } = req.query;
+  let results = [];
+  let searchPerformed = false;
+
+  // Only perform search if at least one search parameter is provided
+  if (name || email) {
+    searchPerformed = true;
+    const allUsers = usersStorage.getUsers();
+
+    results = allUsers.filter((user) => {
+      let matchesName = true;
+      let matchesEmail = true;
+
+      // Check name match (search in both firstName and lastName)
+      if (name && name.trim() !== "") {
+        const searchName = name.toLowerCase().trim();
+        const fullName = `${user.firstName} ${user.lastName}`.toLowerCase();
+        const firstName = user.firstName.toLowerCase();
+        const lastName = user.lastName.toLowerCase();
+
+        matchesName =
+          fullName.includes(searchName) ||
+          firstName.includes(searchName) ||
+          lastName.includes(searchName);
+      }
+
+      // Check email match
+      if (email && email.trim() !== "") {
+        const searchEmail = email.toLowerCase().trim();
+        matchesEmail = user.email.toLowerCase().includes(searchEmail);
+      }
+
+      // Return true if both conditions match (when both are searched)
+      // or if only the searched field matches
+      return matchesName && matchesEmail;
+    });
+  }
+
+  res.render("search", {
+    title: "Search Users",
+    results: results,
+    searchPerformed: searchPerformed,
+    searchQuery: { name: name || "", email: email || "" },
+  });
+};
